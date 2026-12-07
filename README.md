@@ -15,10 +15,20 @@ Get **`QuietMic-Setup-x.y.z.exe`** from the [**Releases**](../../releases/latest
 > Click **More info → Run anyway**.
 
 ## One-time setup
-1. Install the free **VB-CABLE** driver: https://vb-audio.com/Cable/ (run `VBCABLE_Setup_x64.exe` as admin, reboot).
-2. Install/run QuietMic. It auto-selects **CABLE Input** as its output.
+1. Install and open QuietMic.
+2. Click **Install virtual mic**. QuietMic downloads the free VB-CABLE driver straight from VB-Audio's
+   official server, checks its digital signature, and installs it. Click **Yes** on the Windows admin prompt.
+   (Some PCs need a restart afterwards.)
 3. In each app, set the microphone to **CABLE Output (VB-Audio Virtual Cable)**.
    (Or set it as the Windows default recording device so every app uses it.)
+
+> VB-CABLE is donationware by VB-Audio (https://vb-audio.com/Cable/). It isn't bundled inside the
+> QuietMic installer; QuietMic fetches it from VB-Audio when you click the button.
+
+## Updates
+QuietMic checks GitHub Releases on startup and every 4 hours, downloads new versions in the background,
+and shows a **"ready to install — Restart now"** banner (also in the tray menu). Updates also install
+automatically the next time you quit.
 
 ## Use
 - Big toggle = noise suppression on/off (also tray menu, or `Ctrl+Shift+N` anywhere).
@@ -29,6 +39,8 @@ Get **`QuietMic-Setup-x.y.z.exe`** from the [**Releases**](../../releases/latest
 ```
 npm install
 npm start        # run
-npm run dist     # build dist/QuietMic Setup x.y.z.exe
+npm run dist     # build dist/QuietMic-Setup-x.y.z.exe + latest.yml
+# release: bump "version" in package.json, build, then attach the .exe, .exe.blockmap
+# and latest.yml to a GitHub release tagged vX.Y.Z (the auto-updater reads latest.yml)
 node scripts/make-icons.js   # regenerate icons
 ```

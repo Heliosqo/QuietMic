@@ -16,6 +16,11 @@
   </header>
 
   <main>
+    <div class="update" id="updateBar" hidden>
+      <span id="updateText"></span>
+      <button class="btn small" id="btnUpdate" hidden>Restart now</button>
+    </div>
+
     <section class="card">
       <div class="row">
         <h2>Noise Suppression</h2>
@@ -49,9 +54,10 @@
       <h3>Send clean audio to (virtual mic)</h3>
       <select id="outputSel"></select>
       <div class="warn" id="cableWarn" hidden>
-        No virtual audio cable found. Install the free <b>VB-CABLE</b> driver, restart
-        QuietMic, then pick <b>"CABLE Input"</b> above.
-        <a href="#" id="getCable">Download VB-CABLE</a>
+        <div id="cableMsg">QuietMic needs its free virtual mic driver (<b>VB-CABLE</b>) to send
+          clean audio to Discord, Zoom, games and other apps.</div>
+        <button class="btn primary" id="btnCable">Install virtual mic</button>
+        <div class="progress" id="cableProg" hidden><i id="cableBar"></i></div>
       </div>
       <p class="hint" id="cableHint">In Discord, Zoom, OBS, games, etc. choose
         <b>"CABLE Output (VB-Audio Virtual Cable)"</b> as your microphone.</p>
@@ -70,6 +76,7 @@
     </section>
 
     <div class="status" id="status">Starting…</div>
+    <div class="version" id="version"></div>
   </main>
 
   <script type="module" src="app.js"></script>

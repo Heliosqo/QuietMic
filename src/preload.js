@@ -8,4 +8,12 @@ contextBridge.exposeInMainWorld('quietmic', {
   getAutoStart: () => ipcRenderer.invoke('autostart:get'),
   setAutoStart: (on) => ipcRenderer.invoke('autostart:set', on),
   openExternal: (url) => ipcRenderer.send('open-external', url),
+
+  getVersion: () => ipcRenderer.invoke('app:version'),
+  getUpdateStatus: () => ipcRenderer.invoke('update:status'),
+  onUpdateStatus: (cb) => ipcRenderer.on('update-status', (_e, s) => cb(s)),
+  installUpdate: () => ipcRenderer.send('update:install'),
+
+  installCable: () => ipcRenderer.invoke('cable:install'),
+  onCableProgress: (cb) => ipcRenderer.on('cable-progress', (_e, p) => cb(p)),
 });

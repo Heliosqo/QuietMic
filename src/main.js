@@ -1,6 +1,8 @@
 const { app, BrowserWindow, Tray, Menu, ipcMain, nativeImage, session, globalShortcut, shell, protocol, net } = require('electron');
 const path = require('path');
 const { pathToFileURL } = require('url');
+const { initUpdater, installUpdate, getStatus } = require('./updater');
+const { installCable } = require('./cable-installer');
 
 // Custom secure scheme so fetch() (for the RNNoise .wasm) and AudioWorklet modules
 // load from the app folder — also inside the packaged app.asar.
@@ -36,7 +38,7 @@ function trayImage() {
 function createWindow() {
   win = new BrowserWindow({
     width: 380,
-    height: 790,
+    height: 860,
     resizable: false,
     maximizable: false,
     frame: false,
@@ -78,6 +80,9 @@ function updateTray() {
         click: () => win.webContents.send('toggle-request', !state.enabled),
       },
       { type: 'separator' },
+      ...(getStatus().state === 'ready'
+        ? [{ label: `Restart to update (v${getStatus().version})`, click: restartToUpdate }]
+        : []),
       { label: 'Open QuietMic', click: showWindow },
       {
         label: 'Start with Windows',
@@ -89,6 +94,11 @@ function updateTray() {
       { label: 'Quit', click: () => { quitting = true; app.quit(); } },
     ])
   );
+}
+
+function restartToUpdate() {
+  quitting = true;
+  installUpdate();
 }
 
 function setAutoStart(on) {
@@ -115,6 +125,18 @@ app.whenReady().then(() => {
   tray.on('click', showWindow);
   updateTray();
 
+  initUpdater((s) => {
+    win?.webContents.send('update-status', s);
+    updateTray();
+    if (s.state === 'ready' && tray) {
+      tray.displayBalloon({
+        title: 'QuietMic update ready',
+        content: `Version ${s.version} is downloaded. Restart QuietMic to install it.`,
+        iconType: 'info',
+      });
+    }
+  });
+
   // Global hotkey to flip suppression from anywhere.
   globalShortcut.register('CommandOrControl+Shift+N', () => {
     win.webContents.send('toggle-request', !state.enabled);
@@ -129,6 +151,23 @@ ipcMain.on('win:minimize', () => win.minimize());
 ipcMain.on('win:hide', () => win.hide());
 ipcMain.handle('autostart:get', () => app.getLoginItemSettings().openAtLogin);
 ipcMain.handle('autostart:set', (_e, on) => { setAutoStart(on); return on; });
+ipcMain.handle('app:version', () => app.getVersion());
+ipcMain.handle('update:status', () => getStatus());
+ipcMain.on('update:install', restartToUpdate);
+
+let cableBusy = false;
+ipcMain.handle('cable:install', async () => {
+  if (cableBusy) return { ok: false, error: 'Already installing' };
+  cableBusy = true;
+  try {
+    return await installCable((p) => win?.webContents.send('cable-progress', p));
+  } catch (err) {
+    return { ok: false, error: err.message };
+  } finally {
+    cableBusy = false;
+  }
+});
+
 ipcMain.on('open-external', (_e, url) => {
   if (/^https:\/\//.test(url)) shell.openExternal(url);
 });

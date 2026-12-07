@@ -31,7 +31,13 @@ html, body {
 .win-btns button:hover { background: #35373c; color: var(--text); }
 .win-btns #btnClose:hover { background: #da373c; color: #fff; }
 
-main { padding: 0 12px 12px; display: flex; flex-direction: column; gap: 10px; }
+main {
+  padding: 0 12px 12px; display: flex; flex-direction: column; gap: 10px;
+  height: calc(100vh - 34px); overflow-y: auto; overflow-anchor: none;
+}
+main > * { flex-shrink: 0; }
+main::-webkit-scrollbar { width: 6px; }
+main::-webkit-scrollbar-thumb { background: #1a1b1e; border-radius: 3px; }
 .card { background: var(--card); border-radius: 8px; padding: 14px 16px; }
 .row { display: flex; align-items: center; justify-content: space-between; }
 .row.small { margin-top: 14px; font-weight: 600; }
@@ -88,5 +94,24 @@ input[type=range] { accent-color: var(--blurple); }
 }
 .warn a { display: inline-block; margin-top: 6px; }
 
+.warn .btn { margin-top: 10px; width: 100%; }
+.btn.primary { background: var(--blurple); color: #fff; }
+.btn.primary:hover { background: #4752c4; }
+.btn:disabled { opacity: .6; cursor: default; }
+.btn.small { height: 26px; padding: 0 10px; font-size: 12px; min-width: 0; }
+.progress { margin-top: 8px; height: 6px; border-radius: 3px; background: #1e1f22; overflow: hidden; }
+.progress i { display: block; height: 100%; width: 0; background: var(--blurple); transition: width .2s; }
+.progress.indeterminate i { width: 35%; animation: slide 1.1s ease-in-out infinite; }
+@keyframes slide { from { transform: translateX(-100%); } to { transform: translateX(300%); } }
+
+.update {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  background: var(--blurple); color: #fff; border-radius: 8px; padding: 8px 10px 8px 14px;
+  font-size: 13px; font-weight: 600;
+}
+.update .btn { background: #fff; color: var(--blurple); }
+.update .btn:hover { background: #e3e5ff; }
+
 .status { text-align: center; color: var(--sub); font-size: 12px; }
+.version { text-align: center; color: #6d6f78; font-size: 11px; }
 .status.err { color: #f23f43; }

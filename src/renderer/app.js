@@ -107,12 +107,74 @@ api.getAutoStart().then((on) => ($('autostart').checked = on));
 $('btnMin').addEventListener('click', () => api.minimize());
 $('btnClose').addEventListener('click', () => api.hide());
 $('learnMore').addEventListener('click', (e) => { e.preventDefault(); api.openExternal('https://jmvalin.ca/demo/rnnoise/'); });
-$('getCable').addEventListener('click', (e) => { e.preventDefault(); api.openExternal('https://vb-audio.com/Cable/'); });
-
-navigator.mediaDevices.addEventListener('devicechange', async () => {
+async function onDevicesChanged() {
+  const before = settings.outputId;
   await refreshDevices();
+  if (settings.outputId !== before && engine.ctx) {
+    save();
+    try { await engine.setOutput(settings.outputId); } catch {}
+  }
   updateStatus();
+}
+navigator.mediaDevices.addEventListener('devicechange', onDevicesChanged);
+
+// ---- one-click virtual mic (VB-CABLE) install ----
+const CABLE_STAGES = {
+  downloading: 'Downloading the driver from VB-Audio…',
+  verifying: 'Checking the driver’s digital signature…',
+  installing: 'Installing… click “Yes” on the Windows admin prompt.',
+};
+api.onCableProgress(({ stage, percent }) => {
+  $('cableMsg').textContent = CABLE_STAGES[stage] + (stage === 'downloading' && percent ? ` ${percent}%` : '');
+  $('cableProg').classList.toggle('indeterminate', stage !== 'downloading');
+  $('cableBar').style.width = stage === 'downloading' ? `${percent || 0}%` : '';
 });
+
+$('btnCable').addEventListener('click', async () => {
+  $('btnCable').disabled = true;
+  $('btnCable').textContent = 'Installing…';
+  $('cableProg').hidden = false;
+  const res = await api.installCable();
+  $('cableProg').hidden = true;
+  $('btnCable').disabled = false;
+
+  if (!res.ok) {
+    $('cableMsg').textContent = `Couldn’t install: ${res.error}`;
+    $('btnCable').textContent = 'Try again';
+    return;
+  }
+  // Windows can take a few seconds to publish the new device.
+  $('cableMsg').textContent = 'Finishing up…';
+  for (let i = 0; i < 10 && !$('cableWarn').hidden; i++) {
+    await onDevicesChanged();
+    if ($('cableWarn').hidden) break;
+    await new Promise((r) => setTimeout(r, 1500));
+  }
+  if (!$('cableWarn').hidden) {
+    $('cableMsg').textContent = 'The driver is installed. Restart your PC to finish, then open QuietMic again.';
+    $('btnCable').textContent = 'Check again';
+  }
+});
+
+// ---- updates ----
+function renderUpdate(s) {
+  const bar = $('updateBar');
+  if (s.state === 'downloading') {
+    bar.hidden = false;
+    $('updateText').textContent = `Downloading update v${s.version}… ${s.percent || 0}%`;
+    $('btnUpdate').hidden = true;
+  } else if (s.state === 'ready') {
+    bar.hidden = false;
+    $('updateText').textContent = `QuietMic v${s.version} is ready to install`;
+    $('btnUpdate').hidden = false;
+  } else {
+    bar.hidden = true;
+  }
+}
+api.onUpdateStatus(renderUpdate);
+api.getUpdateStatus().then(renderUpdate);
+$('btnUpdate').addEventListener('click', () => api.installUpdate());
+api.getVersion().then((v) => ($('version').textContent = `QuietMic v${v}`));
 
 // ---- boot ----
 (async () => {
