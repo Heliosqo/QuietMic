@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; media-src 'self' blob: mediastream:" />
+  <title>QuietMic</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="titlebar">
+    <div class="brand"><span class="dot" id="brandDot"></span>QuietMic</div>
+    <div class="win-btns">
+      <button id="btnMin" title="Minimize">&#x2013;</button>
+      <button id="btnClose" title="Hide to tray">&#x2715;</button>
+    </div>
+  </header>
+
+  <main>
+    <section class="card">
+      <div class="row">
+        <h2>Noise Suppression</h2>
+        <label class="switch">
+          <input type="checkbox" id="toggle" checked />
+          <span class="slider"></span>
+        </label>
+      </div>
+      <p class="desc">Enable AI noise suppression for your whole PC! Make some noise—like
+        clapping your hands—while speaking. Your friends will hear nothing but your beautiful voice.</p>
+
+      <h3>Mic Test</h3>
+      <div class="test-row">
+        <button class="btn" id="btnTest">Test</button>
+        <div class="meter" id="meter"></div>
+      </div>
+
+      <div class="powered">
+        <div>
+          <div class="muted-label">Powered by</div>
+          <div class="logo">rnnoise</div>
+        </div>
+        <a href="#" id="learnMore">Learn More</a>
+      </div>
+    </section>
+
+    <section class="card">
+      <h3>Microphone</h3>
+      <select id="inputSel"></select>
+
+      <h3>Send clean audio to (virtual mic)</h3>
+      <select id="outputSel"></select>
+      <div class="warn" id="cableWarn" hidden>
+        No virtual audio cable found. Install the free <b>VB-CABLE</b> driver, restart
+        QuietMic, then pick <b>"CABLE Input"</b> above.
+        <a href="#" id="getCable">Download VB-CABLE</a>
+      </div>
+      <p class="hint" id="cableHint">In Discord, Zoom, OBS, games, etc. choose
+        <b>"CABLE Output (VB-Audio Virtual Cable)"</b> as your microphone.</p>
+
+      <h3>Input Volume <span id="volLabel">100%</span></h3>
+      <input type="range" id="vol" min="0" max="200" value="100" />
+
+      <div class="row small">
+        <span>Start with Windows</span>
+        <label class="switch sm">
+          <input type="checkbox" id="autostart" />
+          <span class="slider"></span>
+        </label>
+      </div>
+      <p class="hint">Toggle anywhere with <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>N</kbd>. Closing the window keeps QuietMic running in the tray.</p>
+    </section>
+
+    <div class="status" id="status">Starting…</div>
+  </main>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>

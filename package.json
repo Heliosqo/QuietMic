@@ -1,0 +1,41 @@
+{
+  "name": "quietmic",
+  "productName": "QuietMic",
+  "version": "1.0.0",
+  "description": "System-wide AI noise suppression for your microphone",
+  "main": "src/main.js",
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --win"
+  },
+  "author": "Heliosqo",
+  "repository": "github:Heliosqo/QuietMic",
+  "license": "MIT",
+  "build": {
+    "appId": "com.quietmic.app",
+    "productName": "QuietMic",
+    "files": [
+      "src/**/*",
+      "node_modules/@sapphi-red/web-noise-suppressor/dist/**/*",
+      "package.json"
+    ],
+    "win": {
+      "target": [
+        "nsis"
+      ],
+      "icon": "src/assets/icon.png"
+    },
+    "nsis": {
+      "artifactName": "QuietMic-Setup-${version}.${ext}",
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true
+    }
+  },
+  "devDependencies": {
+    "electron": "^45.6.1",
+    "electron-builder": "^26.18.0"
+  },
+  "dependencies": {
+    "@sapphi-red/web-noise-suppressor": "^0.4.2"
+  }
+}
