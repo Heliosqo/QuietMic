@@ -26,9 +26,15 @@ Get **`QuietMic-Setup-x.y.z.exe`** from the [**Releases**](../../releases/latest
 > QuietMic installer; QuietMic fetches it from VB-Audio when you click the button.
 
 ## Updates
-QuietMic checks GitHub Releases on startup and every 4 hours, downloads new versions in the background,
-and shows a **"ready to install — Restart now"** banner (also in the tray menu). Updates also install
-automatically the next time you quit.
+QuietMic checks GitHub Releases on startup and every 4 hours. When a new version is out it shows a
+**"New version available — Update now"** banner (also in the tray menu and **About & credits**).
+One click downloads it, installs it and restarts QuietMic. You can also click **Check for updates** at
+the bottom of the window anytime.
+
+## Credits
+Made by [Heliosqo](https://github.com/Heliosqo). Built with [RNNoise](https://github.com/xiph/rnnoise)
+(Xiph.Org, BSD-3), [web-noise-suppressor](https://github.com/sapphi-red/web-noise-suppressor) (MIT),
+[VB-CABLE](https://vb-audio.com/Cable/) by VB-Audio and [Electron](https://www.electronjs.org/).
 
 ## Use
 - Big toggle = noise suppression on/off (also tray menu, or `Ctrl+Shift+N` anywhere).

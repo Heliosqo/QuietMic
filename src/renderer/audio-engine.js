@@ -1,7 +1,9 @@
 import { RnnoiseWorkletNode, loadRnnoise } from '/node_modules/@sapphi-red/web-noise-suppressor/dist/index.js';
 
 const LIB = '/node_modules/@sapphi-red/web-noise-suppressor/dist';
-const VIRTUAL_RE = /cable input|voicemeeter.*input|virtual/i;
+// Playback devices that feed a virtual microphone. Real speakers/headsets are never offered,
+// because sending your mic there makes you hear your own voice.
+const VIRTUAL_RE = /vb-audio|cable input|cable in \d+|voicemeeter|virtual audio|virtual cable/i;
 
 /**
  * Pipeline:
@@ -19,7 +21,7 @@ export class AudioEngine {
     this.volume = 1;
     this.stream = null;
     this.wasm = null;
-    this.monitorEl = new Audio();
+    this.monitorEl = null;
     this.monitoring = false;
   }
 
@@ -28,16 +30,25 @@ export class AudioEngine {
     return {
       // Hide the virtual cable's own mic end so you can't create a feedback loop.
       inputs: devices.filter((d) => d.kind === 'audioinput' && !/cable output|voicemeeter out/i.test(d.label)),
-      outputs: devices.filter((d) => d.kind === 'audiooutput' && d.deviceId !== 'default' && d.deviceId !== 'communications'),
+      outputs: devices.filter((d) => d.kind === 'audiooutput' && d.deviceId !== 'default'
+        && d.deviceId !== 'communications' && VIRTUAL_RE.test(d.label)),
     };
   }
 
   static findVirtualOutput(outputs) {
-    return outputs.find((d) => /cable input/i.test(d.label)) || outputs.find((d) => VIRTUAL_RE.test(d.label));
+    return outputs.find((d) => /cable input/i.test(d.label)) || outputs[0];
   }
 
   async start() {
-    this.ctx = new AudioContext({ sampleRate: 48000, latencyHint: 'interactive' });
+    // Open the context straight on the virtual cable (or on no device at all), so it never
+    // opens a stream on your speakers/headset.
+    const { outputs } = await this.listDevices();
+    const sinkOk = this.outputId && outputs.some((d) => d.deviceId === this.outputId);
+    this.ctx = new AudioContext({
+      sampleRate: 48000,
+      latencyHint: 'interactive',
+      sinkId: sinkOk ? this.outputId : { type: 'none' },
+    });
     this.wasm = await loadRnnoise({ url: `${LIB}/rnnoise.wasm`, simdUrl: `${LIB}/rnnoise_simd.wasm` });
     await this.ctx.audioWorklet.addModule(`${LIB}/rnnoise/workletProcessor.js`);
 
@@ -54,9 +65,6 @@ export class AudioEngine {
     this.inputGain.connect(this.dryGain).connect(this.outGain);
     this.outGain.connect(this.analyser);
     this.outGain.connect(this.monitorDest);
-    this.monitorEl.srcObject = this.monitorDest.stream;
-    this.monitorEl.muted = true;
-    this.monitorEl.play().catch(() => {});
 
     this.setEnabled(this.enabled, true);
     this.setVolume(this.volume);
@@ -89,6 +97,10 @@ export class AudioEngine {
     // Only ever route to the chosen virtual cable; never to your speakers (would echo).
     try { this.outGain.disconnect(this.ctx.destination); } catch {}
     if (this.outputId) {
+      const { outputs } = await this.listDevices();
+      if (!outputs.some((d) => d.deviceId === this.outputId)) {
+        throw new Error('Only a virtual cable can be used as the output');
+      }
       await this.ctx.setSinkId(this.outputId);
       this.outGain.connect(this.ctx.destination);
     } else {
@@ -110,11 +122,21 @@ export class AudioEngine {
     if (this.inputGain) this.inputGain.gain.setTargetAtTime(v, this.ctx.currentTime, 0.02);
   }
 
-  /** Mic Test: play the processed mic back through your default speakers/headset. */
+  /**
+   * Mic Test: play the processed mic back through your default speakers/headset.
+   * The player only exists while the test is on, so nothing reaches your speakers otherwise.
+   */
   setMonitor(on) {
     this.monitoring = on;
-    this.monitorEl.muted = !on;
-    if (on) this.monitorEl.play().catch(() => {});
+    if (on && !this.monitorEl && this.monitorDest) {
+      this.monitorEl = new Audio();
+      this.monitorEl.srcObject = this.monitorDest.stream;
+      this.monitorEl.play().catch(() => {});
+    } else if (!on && this.monitorEl) {
+      this.monitorEl.pause();
+      this.monitorEl.srcObject = null;
+      this.monitorEl = null;
+    }
   }
 
   /** Output level 0..1 (dBFS mapped from -60..0). */

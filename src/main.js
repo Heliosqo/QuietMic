@@ -1,7 +1,7 @@
 const { app, BrowserWindow, Tray, Menu, ipcMain, nativeImage, session, globalShortcut, shell, protocol, net } = require('electron');
 const path = require('path');
 const { pathToFileURL } = require('url');
-const { initUpdater, installUpdate, getStatus } = require('./updater');
+const { initUpdater, checkNow, downloadAndInstall, getStatus } = require('./updater');
 const { installCable } = require('./cable-installer');
 
 // Custom secure scheme so fetch() (for the RNNoise .wasm) and AudioWorklet modules
@@ -54,6 +54,10 @@ function createWindow() {
   });
   win.loadURL('app://quietmic/src/renderer/index.html');
 
+  // Lets the window stop Mic Test so you never keep hearing yourself from the tray.
+  win.on('hide', () => win.webContents.send('window-hidden'));
+  win.on('minimize', () => win.webContents.send('window-hidden'));
+
   win.on('close', (e) => {
     if (!quitting) {
       e.preventDefault();
@@ -80,9 +84,9 @@ function updateTray() {
         click: () => win.webContents.send('toggle-request', !state.enabled),
       },
       { type: 'separator' },
-      ...(getStatus().state === 'ready'
-        ? [{ label: `Restart to update (v${getStatus().version})`, click: restartToUpdate }]
-        : []),
+      ...(['available', 'ready'].includes(getStatus().state)
+        ? [{ label: `Update to v${getStatus().version}`, click: () => { showWindow(); updateNow(); } }]
+        : [{ label: 'Check for updates', click: () => { showWindow(); checkNow(); } }]),
       { label: 'Open QuietMic', click: showWindow },
       {
         label: 'Start with Windows',
@@ -96,9 +100,9 @@ function updateTray() {
   );
 }
 
-function restartToUpdate() {
-  quitting = true;
-  installUpdate();
+function updateNow() {
+  quitting = getStatus().state === 'ready';
+  downloadAndInstall();
 }
 
 function setAutoStart(on) {
@@ -125,13 +129,16 @@ app.whenReady().then(() => {
   tray.on('click', showWindow);
   updateTray();
 
+  let announced = '';
   initUpdater((s) => {
     win?.webContents.send('update-status', s);
     updateTray();
-    if (s.state === 'ready' && tray) {
+    if (s.state === 'ready') quitting = true; // installer is about to restart the app
+    if (s.state === 'available' && tray && announced !== s.version) {
+      announced = s.version;
       tray.displayBalloon({
-        title: 'QuietMic update ready',
-        content: `Version ${s.version} is downloaded. Restart QuietMic to install it.`,
+        title: 'QuietMic update available',
+        content: `Version ${s.version} is out. Open QuietMic and click "Update now".`,
         iconType: 'info',
       });
     }
@@ -153,7 +160,8 @@ ipcMain.handle('autostart:get', () => app.getLoginItemSettings().openAtLogin);
 ipcMain.handle('autostart:set', (_e, on) => { setAutoStart(on); return on; });
 ipcMain.handle('app:version', () => app.getVersion());
 ipcMain.handle('update:status', () => getStatus());
-ipcMain.on('update:install', restartToUpdate);
+ipcMain.on('update:install', updateNow);
+ipcMain.on('update:check', () => checkNow());
 
 let cableBusy = false;
 ipcMain.handle('cable:install', async () => {

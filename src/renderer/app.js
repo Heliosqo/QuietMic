@@ -56,8 +56,11 @@ async function refreshDevices() {
   fill($('inputSel'), inputs, settings.inputId);
 
   const virt = AudioEngine.findVirtualOutput(outputs);
-  if (!settings.outputId && virt) settings.outputId = virt.deviceId;
+  // A saved choice that is no longer a virtual cable (e.g. real speakers from an older
+  // version, which made you hear yourself) is replaced by the virtual cable.
+  if (!outputs.some((d) => d.deviceId === settings.outputId)) settings.outputId = virt?.deviceId || '';
   fill($('outputSel'), outputs, settings.outputId, '— None (don\'t send) —');
+  settings.outputId = $('outputSel').value;
   $('cableWarn').hidden = !!virt;
   $('cableHint').hidden = !virt;
   return { inputs, outputs };
@@ -73,12 +76,15 @@ function updateStatus() {
 $('toggle').addEventListener('change', (e) => setEnabled(e.target.checked));
 api.onToggleRequest((on) => setEnabled(on));
 
-$('btnTest').addEventListener('click', () => {
-  const on = !engine.monitoring;
+function setMicTest(on) {
   engine.setMonitor(on);
   $('btnTest').textContent = on ? 'Stop' : 'Test';
   $('btnTest').classList.toggle('active', on);
-});
+}
+$('btnTest').addEventListener('click', () => setMicTest(!engine.monitoring));
+// Mic Test never keeps playing once you hide/minimize the window.
+document.addEventListener('visibilitychange', () => { if (document.hidden) setMicTest(false); });
+api.onWindowHidden(() => setMicTest(false));
 
 $('inputSel').addEventListener('change', async (e) => {
   settings.inputId = e.target.value;
@@ -105,7 +111,7 @@ $('autostart').addEventListener('change', (e) => api.setAutoStart(e.target.check
 api.getAutoStart().then((on) => ($('autostart').checked = on));
 
 $('btnMin').addEventListener('click', () => api.minimize());
-$('btnClose').addEventListener('click', () => api.hide());
+$('btnClose').addEventListener('click', () => { setMicTest(false); api.hide(); });
 $('learnMore').addEventListener('click', (e) => { e.preventDefault(); api.openExternal('https://jmvalin.ca/demo/rnnoise/'); });
 async function onDevicesChanged() {
   const before = settings.outputId;
@@ -157,24 +163,54 @@ $('btnCable').addEventListener('click', async () => {
 });
 
 // ---- updates ----
+const UPDATE_TEXT = {
+  idle: 'Check whether a newer version is out.',
+  checking: 'Checking for updates…',
+  none: 'You’re on the latest version.',
+  available: (s) => `Version ${s.version} is available.`,
+  downloading: (s) => `Downloading v${s.version}… ${s.percent || 0}%`,
+  ready: (s) => `Installing v${s.version} — QuietMic will restart…`,
+  error: (s) => `Update failed: ${s.message}`,
+  dev: 'Updates work in the installed app (not when running from source).',
+};
 function renderUpdate(s) {
-  const bar = $('updateBar');
-  if (s.state === 'downloading') {
-    bar.hidden = false;
-    $('updateText').textContent = `Downloading update v${s.version}… ${s.percent || 0}%`;
-    $('btnUpdate').hidden = true;
-  } else if (s.state === 'ready') {
-    bar.hidden = false;
-    $('updateText').textContent = `QuietMic v${s.version} is ready to install`;
-    $('btnUpdate').hidden = false;
-  } else {
-    bar.hidden = true;
-  }
+  const text = typeof UPDATE_TEXT[s.state] === 'function' ? UPDATE_TEXT[s.state](s) : UPDATE_TEXT[s.state] || '';
+
+  // Top banner: shown whenever there is something to do or in progress.
+  const showBar = ['available', 'downloading', 'ready', 'error'].includes(s.state) && s.version;
+  $('updateBar').hidden = !showBar;
+  $('updateText').textContent = s.state === 'available' ? `New version v${s.version} is available` : text;
+  $('btnUpdate').hidden = !['available', 'error'].includes(s.state);
+  $('btnUpdate').textContent = s.state === 'error' ? 'Retry' : 'Update now';
+
+  // About panel + footer note.
+  $('aboutUpdateText').textContent = text;
+  const btn = $('aboutUpdateBtn');
+  btn.textContent = ['available', 'error'].includes(s.state) && s.version ? 'Update now' : 'Check for updates';
+  btn.disabled = ['checking', 'downloading', 'ready', 'dev'].includes(s.state);
+  $('checkNote').textContent = ['checking', 'none', 'error', 'dev'].includes(s.state) ? text : '';
+  if (s.state === 'none') setTimeout(() => { if ($('checkNote').textContent === text) $('checkNote').textContent = ''; }, 5000);
 }
 api.onUpdateStatus(renderUpdate);
 api.getUpdateStatus().then(renderUpdate);
 $('btnUpdate').addEventListener('click', () => api.installUpdate());
-api.getVersion().then((v) => ($('version').textContent = `QuietMic v${v}`));
+$('btnCheck').addEventListener('click', (e) => { e.preventDefault(); api.checkForUpdates(); });
+$('aboutUpdateBtn').addEventListener('click', async () => {
+  const s = await api.getUpdateStatus();
+  if (['available', 'error'].includes(s.state) && s.version) api.installUpdate();
+  else api.checkForUpdates();
+});
+api.getVersion().then((v) => {
+  $('version').textContent = `QuietMic v${v}`;
+  $('aboutVersion').textContent = `v${v}`;
+});
+
+// ---- about & credits ----
+$('btnAbout').addEventListener('click', (e) => { e.preventDefault(); $('about').hidden = false; });
+$('aboutClose').addEventListener('click', () => ($('about').hidden = true));
+$('about').addEventListener('click', (e) => { if (e.target.id === 'about') $('about').hidden = true; });
+document.querySelectorAll('[data-url]').forEach((a) =>
+  a.addEventListener('click', (e) => { e.preventDefault(); api.openExternal(a.dataset.url); }));
 
 // ---- boot ----
 (async () => {

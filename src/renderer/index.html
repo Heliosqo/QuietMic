@@ -18,7 +18,7 @@
   <main>
     <div class="update" id="updateBar" hidden>
       <span id="updateText"></span>
-      <button class="btn small" id="btnUpdate" hidden>Restart now</button>
+      <button class="btn small" id="btnUpdate" hidden>Update now</button>
     </div>
 
     <section class="card">
@@ -76,8 +76,60 @@
     </section>
 
     <div class="status" id="status">Starting…</div>
-    <div class="version" id="version"></div>
+    <div class="footer">
+      <span id="version"></span> ·
+      <a href="#" id="btnCheck">Check for updates</a> ·
+      <a href="#" id="btnAbout">About &amp; credits</a>
+    </div>
+    <div class="footer-note" id="checkNote"></div>
   </main>
+
+  <div class="modal" id="about" hidden>
+    <div class="sheet">
+      <div class="row">
+        <h2>About QuietMic</h2>
+        <button class="x" id="aboutClose" title="Close">&#x2715;</button>
+      </div>
+      <div class="about-head">
+        <img src="../assets/icon.png" alt="" />
+        <div>
+          <div class="app-name">QuietMic <span id="aboutVersion"></span></div>
+          <div class="hint">System-wide AI noise suppression for Windows</div>
+        </div>
+      </div>
+
+      <h3>Created by</h3>
+      <div class="credit main-credit">
+        <b>Heliosqo</b>
+        <a href="#" data-url="https://github.com/Heliosqo">github.com/Heliosqo</a>
+      </div>
+
+      <h3>Updates</h3>
+      <div class="update-box">
+        <span id="aboutUpdateText">Check whether a newer version is out.</span>
+        <button class="btn primary small" id="aboutUpdateBtn">Check for updates</button>
+      </div>
+
+      <h3>Credits</h3>
+      <ul class="credits">
+        <li><b>RNNoise</b> — noise suppression AI by Jean-Marc Valin / Xiph.Org (BSD-3)
+          <a href="#" data-url="https://github.com/xiph/rnnoise">source</a></li>
+        <li><b>web-noise-suppressor</b> by sapphi-red (MIT)
+          <a href="#" data-url="https://github.com/sapphi-red/web-noise-suppressor">source</a></li>
+        <li><b>VB-CABLE</b> virtual audio driver by VB-Audio Software (donationware)
+          <a href="#" data-url="https://vb-audio.com/Cable/">site</a></li>
+        <li><b>Electron</b> &amp; <b>electron-builder</b> (MIT)
+          <a href="#" data-url="https://www.electronjs.org/">site</a></li>
+      </ul>
+
+      <div class="about-links">
+        <a href="#" data-url="https://github.com/Heliosqo/QuietMic">Source code</a>
+        <a href="#" data-url="https://github.com/Heliosqo/QuietMic/releases">Release notes</a>
+        <a href="#" data-url="https://github.com/Heliosqo/QuietMic/issues">Report a bug</a>
+      </div>
+      <p class="hint">Free and open source under the MIT License.</p>
+    </div>
+  </div>
 
   <script type="module" src="app.js"></script>
 </body>
