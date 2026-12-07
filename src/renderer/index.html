@@ -2,133 +2,229 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; media-src 'self' blob: mediastream:" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; img-src 'self'; media-src 'self' blob: mediastream:" />
   <title>QuietMic</title>
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
+  <!-- ───────── title bar ───────── -->
   <header class="titlebar">
-    <div class="brand"><span class="dot" id="brandDot"></span>QuietMic</div>
+    <div class="brand">
+      <img src="../assets/icon.png" alt="" />
+      <span>QuietMic</span>
+    </div>
     <div class="win-btns">
-      <button id="btnMin" title="Minimize">&#x2013;</button>
-      <button id="btnClose" title="Hide to tray">&#x2715;</button>
+      <button id="btnMin" title="Minimize" aria-label="Minimize">
+        <svg viewBox="0 0 12 12"><path d="M2 6h8" /></svg>
+      </button>
+      <button id="btnClose" class="close" title="Hide to tray" aria-label="Hide to tray">
+        <svg viewBox="0 0 12 12"><path d="M3 3l6 6M9 3l-6 6" /></svg>
+      </button>
     </div>
   </header>
 
-  <main>
-    <div class="update" id="updateBar" hidden>
-      <span id="updateText"></span>
-      <button class="btn small" id="btnUpdate" hidden>Update now</button>
-    </div>
+  <!-- ───────── tabs ───────── -->
+  <nav class="tabs" role="tablist">
+    <span class="tab-indicator" id="tabIndicator"></span>
+    <button class="tab active" data-view="home" role="tab">Home</button>
+    <button class="tab" data-view="settings" role="tab">Settings</button>
+    <button class="tab" data-view="about" role="tab">About<i class="tab-dot" id="aboutDot" hidden></i></button>
+  </nav>
 
-    <section class="card">
-      <div class="row">
-        <h2>Noise Suppression</h2>
-        <label class="switch">
-          <input type="checkbox" id="toggle" checked />
-          <span class="slider"></span>
-        </label>
-      </div>
-      <p class="desc">Enable AI noise suppression for your whole PC! Make some noise—like
-        clapping your hands—while speaking. Your friends will hear nothing but your beautiful voice.</p>
-
-      <h3>Mic Test</h3>
-      <div class="test-row">
-        <button class="btn" id="btnTest">Test</button>
-        <div class="meter" id="meter"></div>
-      </div>
-
-      <div class="powered">
-        <div>
-          <div class="muted-label">Powered by</div>
-          <div class="logo">rnnoise</div>
+  <div class="views">
+    <!-- ───────── HOME ───────── -->
+    <section class="view active" id="view-home">
+      <div class="toast" id="updateBar" hidden>
+        <div class="toast-icon">
+          <svg viewBox="0 0 24 24"><path d="M12 4v11m0 0l-4.5-4.5M12 15l4.5-4.5M5 20h14" /></svg>
         </div>
-        <a href="#" id="learnMore">Learn More</a>
+        <div class="toast-text">
+          <b id="updateTitle">Update available</b>
+          <span id="updateText"></span>
+        </div>
+        <button class="btn btn-light btn-sm" id="btnUpdate">Update</button>
+      </div>
+
+      <div class="card hero" id="hero">
+        <div class="orb-wrap">
+          <div class="orb-ring"></div>
+          <div class="orb-ring r2"></div>
+          <button class="orb" id="orb" aria-label="Toggle noise suppression">
+            <svg viewBox="0 0 24 24">
+              <rect x="9" y="3" width="6" height="11" rx="3" />
+              <path d="M5.5 11.5a6.5 6.5 0 0013 0M12 18v3" />
+            </svg>
+          </button>
+        </div>
+        <div class="hero-row">
+          <div>
+            <h1>Noise Suppression</h1>
+            <p class="hero-sub" id="heroSub">Active — background noise is removed</p>
+          </div>
+          <label class="switch lg">
+            <input type="checkbox" id="toggle" checked />
+            <span class="slider"></span>
+          </label>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <h2>Mic Test</h2>
+          <span class="muted small">Hear yourself through your speakers</span>
+        </div>
+        <div class="test-row">
+          <button class="btn btn-ghost" id="btnTest">
+            <svg viewBox="0 0 24 24" class="ico"><path d="M8 5v14l11-7z" /></svg>
+            <span>Test</span>
+          </button>
+          <div class="meter" id="meter"></div>
+        </div>
+      </div>
+
+      <div class="card status-card" id="statusCard">
+        <div class="status-line">
+          <span class="pulse" id="statusDot"></span>
+          <div class="status-text">
+            <b id="statusTitle">Starting…</b>
+            <span id="status"></span>
+          </div>
+        </div>
+
+        <div class="cable" id="cableWarn" hidden>
+          <p id="cableMsg">QuietMic needs its free virtual mic driver (VB-CABLE) to send clean audio to
+            Discord, Zoom, games and other apps.</p>
+          <div class="progress" id="cableProg" hidden><i id="cableBar"></i></div>
+          <button class="btn btn-primary btn-block" id="btnCable">Install virtual mic</button>
+        </div>
+
+        <p class="hint" id="cableHint" hidden>
+          In Discord, Zoom, OBS or games, pick <b>CABLE Output (VB-Audio Virtual Cable)</b> as your microphone.
+        </p>
       </div>
     </section>
 
-    <section class="card">
-      <h3>Microphone</h3>
-      <select id="inputSel"></select>
-
-      <h3>Send clean audio to (virtual mic)</h3>
-      <select id="outputSel"></select>
-      <div class="warn" id="cableWarn" hidden>
-        <div id="cableMsg">QuietMic needs its free virtual mic driver (<b>VB-CABLE</b>) to send
-          clean audio to Discord, Zoom, games and other apps.</div>
-        <button class="btn primary" id="btnCable">Install virtual mic</button>
-        <div class="progress" id="cableProg" hidden><i id="cableBar"></i></div>
-      </div>
-      <p class="hint" id="cableHint">In Discord, Zoom, OBS, games, etc. choose
-        <b>"CABLE Output (VB-Audio Virtual Cable)"</b> as your microphone.</p>
-
-      <h3>Input Volume <span id="volLabel">100%</span></h3>
-      <input type="range" id="vol" min="0" max="200" value="100" />
-
-      <div class="row small">
-        <span>Start with Windows</span>
-        <label class="switch sm">
-          <input type="checkbox" id="autostart" />
-          <span class="slider"></span>
+    <!-- ───────── SETTINGS ───────── -->
+    <section class="view" id="view-settings">
+      <div class="card">
+        <div class="card-head"><h2>Devices</h2></div>
+        <label class="field">
+          <span class="label">Microphone</span>
+          <div class="select"><select id="inputSel"></select></div>
+        </label>
+        <label class="field">
+          <span class="label">Send clean audio to</span>
+          <div class="select"><select id="outputSel"></select></div>
+          <span class="hint">Only virtual cables are listed, so you never hear yourself.</span>
         </label>
       </div>
-      <p class="hint">Toggle anywhere with <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>N</kbd>. Closing the window keeps QuietMic running in the tray.</p>
+
+      <div class="card">
+        <div class="card-head">
+          <h2>Input Volume</h2>
+          <span class="pill" id="volLabel">100%</span>
+        </div>
+        <input type="range" id="vol" min="0" max="200" value="100" />
+      </div>
+
+      <div class="card">
+        <div class="card-head"><h2>General</h2></div>
+        <div class="setting">
+          <div>
+            <b>Start with Windows</b>
+            <span class="muted small">Runs quietly in the tray</span>
+          </div>
+          <label class="switch">
+            <input type="checkbox" id="autostart" />
+            <span class="slider"></span>
+          </label>
+        </div>
+        <div class="divider"></div>
+        <div class="setting">
+          <div>
+            <b>Toggle shortcut</b>
+            <span class="muted small">Works from any app</span>
+          </div>
+          <span class="keys"><kbd>Ctrl</kbd><kbd>Shift</kbd><kbd>N</kbd></span>
+        </div>
+        <div class="divider"></div>
+        <div class="setting">
+          <div>
+            <b>Close button</b>
+            <span class="muted small">Hides QuietMic to the tray; it keeps working</span>
+          </div>
+        </div>
+      </div>
     </section>
 
-    <div class="status" id="status">Starting…</div>
-    <div class="footer">
-      <span id="version"></span> ·
-      <a href="#" id="btnCheck">Check for updates</a> ·
-      <a href="#" id="btnAbout">About &amp; credits</a>
-    </div>
-    <div class="footer-note" id="checkNote"></div>
-  </main>
-
-  <div class="modal" id="about" hidden>
-    <div class="sheet">
-      <div class="row">
-        <h2>About QuietMic</h2>
-        <button class="x" id="aboutClose" title="Close">&#x2715;</button>
-      </div>
-      <div class="about-head">
+    <!-- ───────── ABOUT ───────── -->
+    <section class="view" id="view-about">
+      <div class="card app-card">
         <img src="../assets/icon.png" alt="" />
         <div>
-          <div class="app-name">QuietMic <span id="aboutVersion"></span></div>
-          <div class="hint">System-wide AI noise suppression for Windows</div>
+          <div class="app-name">QuietMic</div>
+          <div class="muted small">System-wide AI noise suppression</div>
         </div>
+        <span class="pill" id="aboutVersion">v—</span>
       </div>
 
-      <h3>Created by</h3>
-      <div class="credit main-credit">
-        <b>Heliosqo</b>
-        <a href="#" data-url="https://github.com/Heliosqo">github.com/Heliosqo</a>
+      <div class="card update-card" id="updateCard">
+        <div class="card-head">
+          <h2>Updates</h2>
+          <span class="badge" id="updateBadge" hidden>New</span>
+        </div>
+        <div class="update-row">
+          <div class="update-ico" id="updateIco">
+            <svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>
+          </div>
+          <div class="update-text">
+            <b id="aboutUpdateTitle">Up to date</b>
+            <span id="aboutUpdateText">Check whether a newer version is out.</span>
+          </div>
+          <button class="btn btn-primary btn-sm" id="aboutUpdateBtn">Check</button>
+        </div>
+        <div class="progress" id="updateProg" hidden><i id="updateProgBar"></i></div>
       </div>
 
-      <h3>Updates</h3>
-      <div class="update-box">
-        <span id="aboutUpdateText">Check whether a newer version is out.</span>
-        <button class="btn primary small" id="aboutUpdateBtn">Check for updates</button>
+      <div class="card">
+        <div class="card-head"><h2>Created by</h2></div>
+        <a class="creator" href="#" data-url="https://github.com/Heliosqo">
+          <span class="avatar">H</span>
+          <span class="creator-text">
+            <b>Heliosqo</b>
+            <span class="muted small">github.com/Heliosqo</span>
+          </span>
+          <span class="chev"></span>
+        </a>
       </div>
 
-      <h3>Credits</h3>
-      <ul class="credits">
-        <li><b>RNNoise</b> — noise suppression AI by Jean-Marc Valin / Xiph.Org (BSD-3)
-          <a href="#" data-url="https://github.com/xiph/rnnoise">source</a></li>
-        <li><b>web-noise-suppressor</b> by sapphi-red (MIT)
-          <a href="#" data-url="https://github.com/sapphi-red/web-noise-suppressor">source</a></li>
-        <li><b>VB-CABLE</b> virtual audio driver by VB-Audio Software (donationware)
-          <a href="#" data-url="https://vb-audio.com/Cable/">site</a></li>
-        <li><b>Electron</b> &amp; <b>electron-builder</b> (MIT)
-          <a href="#" data-url="https://www.electronjs.org/">site</a></li>
-      </ul>
+      <div class="card">
+        <div class="card-head"><h2>Credits</h2></div>
+        <a class="credit" href="#" data-url="https://github.com/xiph/rnnoise">
+          <span class="credit-text"><b>RNNoise</b><span>Noise suppression AI · Xiph.Org · BSD-3</span></span>
+          <span class="chev"></span>
+        </a>
+        <a class="credit" href="#" data-url="https://github.com/sapphi-red/web-noise-suppressor">
+          <span class="credit-text"><b>web-noise-suppressor</b><span>RNNoise for the web · sapphi-red · MIT</span></span>
+          <span class="chev"></span>
+        </a>
+        <a class="credit" href="#" data-url="https://vb-audio.com/Cable/">
+          <span class="credit-text"><b>VB-CABLE</b><span>Virtual audio driver · VB-Audio · donationware</span></span>
+          <span class="chev"></span>
+        </a>
+        <a class="credit" href="#" data-url="https://www.electronjs.org/">
+          <span class="credit-text"><b>Electron</b><span>App framework · OpenJS Foundation · MIT</span></span>
+          <span class="chev"></span>
+        </a>
+      </div>
 
-      <div class="about-links">
+      <div class="links">
         <a href="#" data-url="https://github.com/Heliosqo/QuietMic">Source code</a>
         <a href="#" data-url="https://github.com/Heliosqo/QuietMic/releases">Release notes</a>
         <a href="#" data-url="https://github.com/Heliosqo/QuietMic/issues">Report a bug</a>
       </div>
-      <p class="hint">Free and open source under the MIT License.</p>
-    </div>
+      <p class="legal">Free &amp; open source · MIT License</p>
+    </section>
   </div>
 
   <script type="module" src="app.js"></script>

@@ -37,12 +37,12 @@ function trayImage() {
 
 function createWindow() {
   win = new BrowserWindow({
-    width: 380,
-    height: 860,
+    width: 400,
+    height: 640,
     resizable: false,
     maximizable: false,
     frame: false,
-    backgroundColor: '#1e1f22',
+    backgroundColor: '#0f1012',
     icon: iconImage(),
     show: !process.argv.includes('--hidden'),
     webPreferences: {
