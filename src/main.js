@@ -39,9 +39,12 @@ function createWindow() {
   win = new BrowserWindow({
     width: 400,
     height: 640,
-    resizable: false,
-    maximizable: false,
-    frame: false,
+    minWidth: 380,
+    minHeight: 560,
+    // Native Windows 11 caption buttons (minimize / maximize / close) drawn over our
+    // dark title bar: hovering maximize shows Snap Layouts, and Win+Arrow snapping works.
+    titleBarStyle: 'hidden',
+    titleBarOverlay: { color: '#0f1012', symbolColor: '#a3a6ad', height: 40 },
     backgroundColor: '#0f1012',
     icon: iconImage(),
     show: !process.argv.includes('--hidden'),

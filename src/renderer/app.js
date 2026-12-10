@@ -152,8 +152,7 @@ $('vol').addEventListener('input', (e) => {
 $('autostart').addEventListener('change', (e) => api.setAutoStart(e.target.checked));
 api.getAutoStart().then((on) => ($('autostart').checked = on));
 
-$('btnMin').addEventListener('click', () => api.minimize());
-$('btnClose').addEventListener('click', () => { setMicTest(false); api.hide(); });
+// Window buttons are native (titleBarOverlay); the close button hides to the tray in main.js.
 
 // ───────── one-click virtual mic (VB-CABLE) install ─────────
 const CABLE_STAGES = {

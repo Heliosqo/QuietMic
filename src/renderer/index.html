@@ -13,15 +13,10 @@
       <img src="../assets/icon.png" alt="" />
       <span>QuietMic</span>
     </div>
-    <div class="win-btns">
-      <button id="btnMin" title="Minimize" aria-label="Minimize">
-        <svg viewBox="0 0 12 12"><path d="M2 6h8" /></svg>
-      </button>
-      <button id="btnClose" class="close" title="Hide to tray" aria-label="Hide to tray">
-        <svg viewBox="0 0 12 12"><path d="M3 3l6 6M9 3l-6 6" /></svg>
-      </button>
-    </div>
+    <!-- Minimize / maximize (Snap Layouts) / close are native Windows buttons drawn here. -->
   </header>
+
+  <div class="shell">
 
   <!-- ───────── tabs ───────── -->
   <nav class="tabs" role="tablist">
@@ -225,6 +220,7 @@
       </div>
       <p class="legal">Free &amp; open source · MIT License</p>
     </section>
+  </div>
   </div>
 
   <script type="module" src="app.js"></script>
